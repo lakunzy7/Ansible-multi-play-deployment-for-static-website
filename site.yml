@@ -1,0 +1,76 @@
+---
+# Play 1: Install and Configure Nginx
+- name: Install and Configure Nginx
+  hosts: webservers           # Target all hosts in the 'webservers' group
+  become: true                # Use sudo to run tasks with root privileges
+  tasks:
+    - name: Update apt cache
+      ansible.builtin.apt:
+        update_cache: true           # Refresh the package list
+        cache_valid_time: 3600       # Only refresh if the cache is older than 1 hour
+      # Why? Ensures we install the latest nginx version
+
+    - name: Install nginx
+      ansible.builtin.apt:
+        name: nginx                  # Package to install
+        state: present               # Ensure nginx is installed
+      # Why? Installs the web server
+
+    - name: Start and enable nginx
+      ansible.builtin.service:
+        name: nginx
+        state: started               # Make sure nginx is running
+        enabled: true                # Enable nginx to start at boot
+      # Why? So the web server starts automatically
+
+    - name: Remove default nginx page
+      ansible.builtin.file:
+        path: /var/www/html/index.nginx-debian.html
+        state: absent
+      # Why? Removes the default landing page to avoid conflicts with your website
+
+# Play 2: Deploy Static Website
+- name: Deploy Static Website
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Copy index.html to web root
+      ansible.builtin.copy:
+        src: files/index.html        # Source file on your control node
+        dest: /var/www/html/index.html  # Destination on the web server
+        owner: www-data              # Correct ownership so nginx can read it
+        group: www-data
+        mode: '0644'                 # Set file permissions
+      notify: Reload nginx           # Only reload nginx if this file changed
+      # Why? Deploys your actual website to the server
+
+  handlers:
+    - name: Reload nginx
+      ansible.builtin.service:
+        name: nginx
+        state: reloaded
+      # Why? Reloads nginx to apply changes if the website file changed
+
+# Play 3: Verify Deployment
+- name: Verify Deployment
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Test HTTP response
+      ansible.builtin.uri:
+        url: "http://{{ ansible_host }}"  # Check server IP or hostname
+        return_content: false                   # Only care about HTTP status
+        status_code: 200                        # Expect HTTP 200 (OK)
+      # Why? Makes sure nginx is serving the page
+
+    - name: Show HTTP status
+      ansible.builtin.uri:
+        url: "http://{{ ansible_host }}"
+        return_content: true
+      register: http_response                  # Store the result
+      # Why? Capture HTTP response content if needed for debugging
+
+    - name: Display HTTP status
+      ansible.builtin.debug:
+        msg: "HTTP Status: {{ http_response.status }} | Server: {{ inventory_hostname }}"
+      # Why? Prints the HTTP status so you can verify success
