@@ -181,10 +181,13 @@ This project is for **educational and portfolio purposes only**.
 ---
 
 **Author:** Owofola Olakunle (Lakunzy)
+
 **Project Type:** DevOps Infrastructure Automation
+
 **Platform:** Microsoft Azure (Free Tier)
+
 **Date:** October 2025
-[Ansible Ad-Hoc Commands](https://docs.ansible.com/ansible/latest/user_guide/intro_adhoc.html)
+
 **YouTube Channel:** [CyberLab Chronicles](https://www.youtube.com/@CyberLabChronicles)
 
 ---
